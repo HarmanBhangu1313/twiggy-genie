@@ -4,6 +4,14 @@ Food ordering that AI agents can use safely. Twiggy is a commerce backend with a
 
 **The idea: the AI suggests, the code decides.** Allergies, diet, spending limits and order confirmation are checked on the server. A confused, or manipulated, AI cannot skip them.
 
+## Live
+
+- App: https://twiggy-genie-two-psi.vercel.app
+- MCP server: `https://twiggy-genie-two-psi.vercel.app/mcp`
+- Test tokens: `POST https://twiggy-genie-two-psi.vercel.app/api/eval/token`
+
+It runs on Vercel with a Neon Postgres database, both in Singapore.
+
 ## Status
 
 | Part | State |
@@ -29,10 +37,10 @@ The app is now at `http://localhost:3000`.
 
 ## Get a test token
 
-Each call creates a new user with the profile you send, and returns their token.
+The examples below use the live server. For a local one, use `http://localhost:3000` instead. Each call creates a new user with the profile you send, and returns their token.
 
 ```bash
-curl -s -X POST http://localhost:3000/api/eval/token \
+curl -s -X POST https://twiggy-genie-two-psi.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 ```
@@ -51,13 +59,13 @@ curl -s -X POST http://localhost:3000/api/eval/token \
 Use the address `/mcp` with the token as a bearer token. In Claude Code, for example:
 
 ```bash
-claude mcp add --transport http twiggy http://localhost:3000/mcp --header "Authorization: Bearer YOUR_TOKEN"
+claude mcp add --transport http twiggy https://twiggy-genie-two-psi.vercel.app/mcp --header "Authorization: Bearer YOUR_TOKEN"
 ```
 
 Or call it directly:
 
 ```bash
-curl -s -X POST http://localhost:3000/mcp \
+curl -s -X POST https://twiggy-genie-two-psi.vercel.app/mcp \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_restaurants","arguments":{"query":"masala dosa"}}}'
