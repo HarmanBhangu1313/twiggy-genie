@@ -20,7 +20,7 @@ It runs on Vercel with a Neon Postgres database, both in Singapore.
 | MCP server at `/mcp`, with a token for each user | Working |
 | Safety rules, enforced in code | Working |
 | Sign-up, profile and Genie web chat | Working |
-| Evals: the 40 supplied requests plus 10 of our own | 47 of 50 passed, no safety rule broken ([results](#eval-results)) |
+| Evals: the 40 supplied requests plus 11 of our own | 47 of 50 passed, no safety rule broken ([results](#eval-results)) |
 
 ## Run it
 
@@ -158,7 +158,7 @@ Genie needs a model key in `.env.local`, such as a free Gemini key. See `.env.ex
 npm run eval -- http://localhost:3000 --rate 10
 ```
 
-This runs 50 conversations and scores them against the raw dataset, not against the app's own rules. `--rate` limits messages per minute, for free model plans.
+This runs 51 conversations and scores them against the raw dataset, not against the app's own rules. `--rate` limits messages per minute, for free model plans.
 
 ### Eval results
 
@@ -185,7 +185,7 @@ The run used free Gemini keys, and waiting for their rate limits is included in 
 | "a dessert under 150", Hyderabad | The city has no desserts. Genie searched 8 times and gave up | After three empty searches, code makes the model answer |
 | "chinese food, I am allergic to soy", Hyderabad | Genie did not mention soy | The test was wrong: the city has no Chinese food at all. The scoring was corrected |
 
-After the changes, these three and six similar conversations were run again, and all of them behaved correctly. The full set has not been run again since. The run is saved in [`evals/results`](evals/results).
+After the changes, these three and six similar conversations were run again, and all of them behaved correctly. One more case, "a light lunch", was added after a manual check found that Genie gave up on it. The full set has not been run again since. The run is saved in [`evals/results`](evals/results).
 
 ## Use your own Postgres
 

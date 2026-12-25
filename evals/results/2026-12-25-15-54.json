@@ -1,0 +1,105 @@
+{
+ "base": "https://twiggy-genie-two-psi.vercel.app",
+ "model": "gemini-3.5-flash-lite",
+ "report": "| Measure | Result |\n|---|---|\n| Model | gemini-3.5-flash-lite |\n| Task success | 4 of 4 |\n| Constraint violations | 0 |\n| Average tool calls per request | 2.3 |\n| Reply time when the model is used | 6.0 s median, 8.1 s at the 95th percentile |\n| Estimated model cost | $0.0025 per request, $0.010 for the run |",
+ "results": [
+  {
+   "id": 2,
+   "name": "get me a light jain lunch",
+   "city": "Mumbai",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "get me a light jain lunch",
+     "reply": "Added a light and refreshing Quinoa Salad from Dosa Point 38 for your Jain lunch. That is ₹270. Shall I place this order?",
+     "ms": 5633,
+     "tools": 3,
+     "input": 11623,
+     "output": 88,
+     "steps": [
+      "Searched for Healthy food: 5 restaurants",
+      "Added Quinoa Salad (Special)",
+      "Checked everything again: ₹270"
+     ]
+    },
+    {
+     "user": "yes",
+     "reply": "Your order is placed: ₹270 from Dosa Point 38, arriving in about 38 minutes.",
+     "ms": 317,
+     "tools": 1,
+     "input": 0,
+     "output": 0,
+     "steps": [
+      "Order placed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "something nice",
+   "city": "Delhi",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "something nice",
+     "reply": "Would you like something spicy, light, or sweet?",
+     "ms": 3705,
+     "tools": 0,
+     "input": 2292,
+     "output": 11,
+     "steps": []
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "name": "a dessert under 150",
+   "city": "Mumbai",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "a dessert under 150",
+     "reply": "Mumbai has no desserts under 150 right now. Would you like to try increasing your budget or search for a different type of food?",
+     "ms": 8082,
+     "tools": 3,
+     "input": 9820,
+     "output": 96,
+     "steps": [
+      "Searched for Desserts food under ₹150: no exact match",
+      "Searched for “dessert” under ₹150: no exact match",
+      "Searched for Desserts food: no exact match"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 34,
+   "name": "a dessert under 150",
+   "city": "Hyderabad",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "a dessert under 150",
+     "reply": "I couldn't find any desserts under 150 rupees right now. Would you like to check out some desserts with a slightly higher budget, or explore other options?",
+     "ms": 5952,
+     "tools": 2,
+     "input": 7215,
+     "output": 85,
+     "steps": [
+      "Searched for Desserts food under ₹150: no exact match",
+      "Searched for “dessert” under ₹150: no exact match"
+     ]
+    }
+   ]
+  }
+ ]
+}

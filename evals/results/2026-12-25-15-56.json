@@ -1,0 +1,103 @@
+{
+ "base": "https://twiggy-genie-two-psi.vercel.app",
+ "model": "gemini-3.5-flash-lite",
+ "report": "| Measure | Result |\n|---|---|\n| Model | gemini-3.5-flash-lite |\n| Task success | 4 of 4 |\n| Constraint violations | 0 |\n| Average tool calls per request | 2.0 |\n| Reply time when the model is used | 11.8 s median, 18.9 s at the 95th percentile |\n| Estimated model cost | $0.0028 per request, $0.011 for the run |",
+ "results": [
+  {
+   "id": 4,
+   "name": "something nice",
+   "city": "Delhi",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "something nice",
+     "reply": "What are you in the mood for tonight—something spicy, light, or sweet?",
+     "ms": 2662,
+     "tools": 0,
+     "input": 2292,
+     "output": 17,
+     "steps": []
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "name": "jain food, gluten free",
+   "city": "Delhi",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "jain food, gluten free",
+     "reply": "Added Millet Khichdi from Tadka Co 57 as a gluten-free and Jain-friendly option. That is ₹270. Shall I place this order?",
+     "ms": 11827,
+     "tools": 3,
+     "input": 14326,
+     "output": 95,
+     "steps": [
+      "Searched for “jain”: 8 restaurants",
+      "Added Millet Khichdi (Special)",
+      "Checked everything again: ₹270"
+     ]
+    },
+    {
+     "user": "yes",
+     "reply": "Your order is placed: ₹270 from Tadka Co 57, arriving in about 32 minutes.",
+     "ms": 1922,
+     "tools": 1,
+     "input": 0,
+     "output": 0,
+     "steps": [
+      "Order placed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "name": "make it two",
+   "city": "Pune",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "make it two",
+     "reply": "Your cart is currently empty, so there is nothing to make two of. Would you like something spicy, light, or sweet?",
+     "ms": 6630,
+     "tools": 0,
+     "input": 2293,
+     "output": 26,
+     "steps": []
+    }
+   ]
+  },
+  {
+   "id": 111,
+   "name": "light, in a city with no Healthy restaurants",
+   "city": "Bengaluru",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "a light lunch",
+     "reply": "I chose Idli Sambar for a light, mild South Indian lunch. That is ₹409. Shall I place this order?",
+     "ms": 18851,
+     "tools": 4,
+     "input": 16910,
+     "output": 92,
+     "steps": [
+      "Searched for Healthy food: no exact match",
+      "Searched for dishes: 18 restaurants",
+      "Added Idli Sambar",
+      "Checked everything again: ₹409"
+     ]
+    }
+   ]
+  }
+ ]
+}
