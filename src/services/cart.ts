@@ -139,3 +139,11 @@ export const clearCart = (db: Db, userId: string, now: Date) =>
     await q.query('DELETE FROM cart_items WHERE cart_id = $1', [cart.id]);
     await q.query('UPDATE carts SET max_total = NULL, max_eta_minutes = NULL WHERE id = $1', [cart.id]);
   });
+
+export const setLimits = (db: Db, userId: string, limits: Limits, now: Date) => change(db, userId, now, (q, _user, cart) => applyLimits(q, cart, limits));
+
+/** Only the user's own click reaches this. Profile allergies are separate and stay. */
+export const removeLimits = (db: Db, userId: string, now: Date) =>
+  change(db, userId, now, async (q, _user, cart) => {
+    await q.query("UPDATE carts SET excluded_allergens = '{}', max_total = NULL, max_eta_minutes = NULL WHERE id = $1", [cart.id]);
+  });

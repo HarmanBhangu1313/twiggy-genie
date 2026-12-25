@@ -99,3 +99,35 @@ CREATE TABLE IF NOT EXISTS tool_calls (
   ms int NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS auth_attempts (
+  key text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS auth_attempts_key ON auth_attempts(key, created_at);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('user', 'assistant')),
+  text text NOT NULL,
+  data jsonb NOT NULL DEFAULT '{}',
+  hidden boolean NOT NULL DEFAULT false, -- cleared by "New chat"; still counted for daily limits
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS messages_user ON messages(user_id, id);
+CREATE INDEX IF NOT EXISTS messages_created ON messages(created_at);
+
+-- What Genie is waiting for. "fresh" means the question was in Genie's latest message, so a typed "yes" answers it.
+CREATE TABLE IF NOT EXISTS genie_state (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  confirmation_id text,
+  fresh boolean NOT NULL DEFAULT false,
+  over_limit_total int
+);
