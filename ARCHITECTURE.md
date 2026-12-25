@@ -25,6 +25,10 @@ Genie is an ordinary MCP client. For each message it gets a short-lived token, t
 3. **Run the model.** It can search, change the cart and ask for a preview. It takes at most 8 steps and 50 seconds.
 4. **Stop at a question.** Once a preview or an over-limit question is shown, the turn ends. Code writes the question, so a "yes" always answers something exact.
 
+### Voice
+
+Speech becomes text in the browser and is sent like any typed message, so every rule above applies unchanged. The microphone opens only on a tap, and Genie stops talking first so that it cannot hear itself. The spoken reply starts with any allergy warning and names the dishes, because a listener may not be looking at the preview.
+
 ### Ask or act
 
 The prompt decides this, because it depends on meaning. If the message names something to search for, Genie acts and shows a preview, which is easy to change. If it names nothing, Genie asks one question. A wrong guess is cheap, because nothing is ordered without a yes.

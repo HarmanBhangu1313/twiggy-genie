@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Cart, GenieEvent, MessageData, Order } from '@/agent/types';
 import { api, messageOf, rupees, type Profile } from '../ui/client';
+import { spokenReply } from '../ui/speech';
+import { useVoice } from '../ui/useVoice';
 import { AlertBox, CartPanel, OrderCard, PreviewCard, Steps } from './parts';
 
 interface Message { id: string; role: 'user' | 'assistant'; text: string; data: MessageData; working?: string; problem?: string }
@@ -36,10 +38,17 @@ export default function Chat() {
   useEffect(() => { api<State>('state').then(setState, (e) => setProblem(messageOf(e))); }, []);
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [state?.messages]);
 
+  const voice = useVoice({
+    onWords: (text) => { input.current!.value = text; },
+    onDone: (text) => { input.current!.value = ''; void send({ message: text.slice(0, 1000) }, true); },
+  });
+
   const update = (id: string, change: (m: Message) => Message) => setState((s) => s && { ...s, messages: s.messages.map((m) => (m.id === id ? change(m) : m)) });
 
-  async function send(body: { message?: string; confirm?: string }) {
+  /** A spoken message gets a spoken answer. A typed one stays silent. */
+  async function send(body: { message?: string; confirm?: string }, aloud = false) {
     if (busy) return;
+    voice.cancel(); voice.quiet();
     const id = `live-${Date.now()}`;
     setBusy(true); setCartOpen(false);
     setState((s) => s && { ...s, messages: [...s.messages, { id: `${id}-you`, role: 'user', text: body.message ?? 'Confirm order', data: {} }, { id, role: 'assistant', text: '', data: {}, working: 'Thinking' }] });
@@ -50,6 +59,7 @@ export default function Chat() {
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let rest = '';
       let finished = false;
+      let said: Message = { id, role: 'assistant', text: '', data: {} };
       for (;;) {
         const { done, value } = await reader.read();
         rest += value ?? '';
@@ -59,10 +69,11 @@ export default function Chat() {
           const event = JSON.parse(line) as GenieEvent;
           if (event.type === 'done' || event.type === 'error') finished = true;
           if (event.type === 'cart') setState((s) => s && { ...s, cart: event.cart });
-          else update(id, (m) => apply(m, event));
+          else { said = apply(said, event); update(id, (m) => apply(m, event)); }
         }
         if (done) break;
       }
+      if (aloud) voice.speak(spokenReply({ text: said.text, alerts: said.data.alerts, preview: said.data.preview, problem: said.problem }));
       if (!finished) throw new Error('The connection dropped. Reload the page to see where things stand before trying again.');
     } catch (error) { update(id, (m) => ({ ...m, working: undefined, problem: messageOf(error) })); }
     update(id, (m) => ({ ...m, working: undefined }));
@@ -78,6 +89,7 @@ export default function Chat() {
     void send({ message: text });
   }
   async function newChat() {
+    voice.cancel(); voice.quiet();
     if (state?.messages.length && !window.confirm('Start a new chat? This also empties your cart.')) return;
     try { const cart = await api<Cart>('new-chat', 'POST', {}); setState((s) => s && { ...s, cart, messages: [] }); setProblem(''); } catch (e) { setProblem(messageOf(e)); }
   }
@@ -124,9 +136,15 @@ export default function Chat() {
             <p className="visually-hidden" role="status">{busy ? 'Genie is working' : messages.at(-1)?.role === 'assistant' ? messages.at(-1)!.text : ''}</p>
           </div>
           <div className="composer">
+            {voice.problem && <p className="problem" role="alert">{voice.problem}</p>}
             <form onSubmit={submit}>
               <label className="visually-hidden" htmlFor="message">Message to Genie</label>
-              <input id="message" ref={input} maxLength={1000} autoComplete="off" placeholder="Two masala dosas under 700" disabled={!state} />
+              <input id="message" ref={input} maxLength={1000} autoComplete="off" placeholder={voice.listening ? 'Listening' : 'Two masala dosas under 700'} disabled={!state} />
+              {voice.supported && (
+                <button type="button" className={voice.listening ? 'mic on' : 'mic quiet'} disabled={busy || !state} aria-pressed={voice.listening} aria-label={voice.listening ? 'Stop listening' : 'Speak to Genie'} title={voice.listening ? 'Stop listening' : 'Speak to Genie'} onClick={voice.listen}>
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></svg>
+                </button>
+              )}
               <button disabled={busy || !state}>Send</button>
             </form>
           </div>

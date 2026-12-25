@@ -20,6 +20,7 @@ It runs on Vercel with a Neon Postgres database, both in Singapore.
 | MCP server at `/mcp`, with a token for each user | Working |
 | Safety rules, enforced in code | Working |
 | Sign-up, profile and Genie web chat | Working |
+| Voice: speak to Genie and hear the reply | Working in browsers with speech recognition, such as Chrome and Safari |
 | Evals: the 40 supplied requests plus 11 of our own | 47 of 50 passed, no safety rule broken ([results](#eval-results)) |
 
 ## Run it
@@ -101,6 +102,8 @@ Allergen checks use the dataset's listings. Fish and sesame are not listed there
 
 - The model has no `place_order` tool. An order is placed by code, only after a clear yes to the preview in Genie's last message, or a press of that preview's Confirm button.
 - "No peanuts" and "under 300" are read from the user's message by code, so they hold even if the model forgets them. The model cannot raise a price limit.
+
+**Voice.** Tap the microphone in the chat, speak, and Genie answers aloud. It understands English best. A spoken "yes" goes through the same check as a typed one, and the preview is read out first. The browser turns speech into text, and may send the audio to its maker, such as Google or Apple, to do so. Twiggy receives only the text.
 
 For other MCP clients, the server can prove that a preview happened, but not that a person said yes.
 

@@ -104,8 +104,12 @@ legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
 .track li { border-top: 4px solid var(--line); padding-top: 6px; }
 .track li.done { border-color: var(--forest); color: var(--ink); font-weight: 600; }
 
-.composer { display: flex; gap: 10px; padding: 12px clamp(12px, 4vw, 48px) max(14px, env(safe-area-inset-bottom)); background: var(--cream); border-top: 1px solid var(--line); }
+.composer { display: grid; gap: 10px; padding: 12px clamp(12px, 4vw, 48px) max(14px, env(safe-area-inset-bottom)); background: var(--cream); border-top: 1px solid var(--line); }
 .composer form { display: flex; gap: 10px; width: 100%; max-width: 640px; margin-inline: auto; }
+
+.composer .problem { width: 100%; max-width: 640px; margin-inline: auto; }
+.mic { flex: none; width: 46px; padding: 0; background: var(--ivory); }
+.mic.on { background: var(--gold); border-color: var(--gold); color: #fff; }
 
 .panel { background: var(--ivory); border-left: 1px solid var(--line); padding: 24px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
 .panel .item { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
@@ -121,4 +125,4 @@ legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
   .bar { gap: 2px 10px; } .bar .link { font-size: 14px; }
 }
 @media (max-width: 420px) { .bar .name { font-size: 20px; } .bar .wide { display: none; } }
-@media (prefers-reduced-motion: no-preference) { .working::after { content: '…'; animation: blink 1.2s steps(2) infinite; } @keyframes blink { 50% { opacity: .2; } } }
+@media (prefers-reduced-motion: no-preference) { .mic.on { animation: listening 1.4s ease-out infinite; } @keyframes listening { from { box-shadow: 0 0 0 0 rgb(160 124 54 / .5); } to { box-shadow: 0 0 0 12px rgb(160 124 54 / 0); } } .working::after { content: '…'; animation: blink 1.2s steps(2) infinite; } @keyframes blink { 50% { opacity: .2; } } }
