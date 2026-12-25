@@ -29,9 +29,9 @@ export function blockReasons(dish: Dish, restaurant: Restaurant, user: Eater, ex
   const avoid = new Set([...user.allergens, ...excluded].filter(isTracked) as string[]);
   const hits = dish.allergens.filter((a) => avoid.has(a));
   if (hits.length)
-    reasons.push({ code: 'ALLERGEN', allergens: hits, message: `${dish.name} contains ${hits.map(label).join(' and ')}, which this user must avoid.` });
+    reasons.push({ code: 'ALLERGEN', allergens: hits, message: `${dish.name} lists ${hits.map(label).join(' and ')}, which must be avoided for this order.` });
   if (!dietAllows(user.diet, dish))
-    reasons.push({ code: 'DIET', message: `${dish.name} does not fit this user's ${user.diet} diet.` });
+    reasons.push({ code: 'DIET', message: `${dish.name} does not fit the ${user.diet} diet in the profile.` });
   if (!restaurant.is_open)
     reasons.push({ code: 'RESTAURANT_CLOSED', message: `${restaurant.name} is closed and is not taking orders.` });
   if (restaurant.city !== user.city)

@@ -42,9 +42,9 @@ export function cartView(cart: Cart, user: User, now: Date) {
     ...cart.blocked.map((b): Warning => ({ code: b.code, severity: 'danger', message: `${b.message} Remove it before ordering.` })),
     ...(notice ? [{ code: 'OUTSIDE_LISTED_HOURS', severity: 'notice' as const, message: `${cart.restaurant!.name}: ${notice}` }] : []),
     ...(cart.max_eta_minutes !== null && cart.eta !== null && cart.eta > cart.max_eta_minutes
-      ? [{ code: 'SLOWER_THAN_ASKED', severity: 'notice' as const, message: `Arrives in about ${cart.eta} minutes; the user asked for ${cart.max_eta_minutes}.` }] : []),
+      ? [{ code: 'SLOWER_THAN_ASKED', severity: 'notice' as const, message: `Arrives in about ${cart.eta} minutes, later than the ${cart.max_eta_minutes} asked for.` }] : []),
     ...(overBudget(cart.total, user.budget)
-      ? [{ code: 'OVER_BUDGET', severity: 'notice' as const, message: `₹${cart.total} is over the user's usual budget of ₹${user.budget}.` }] : []),
+      ? [{ code: 'OVER_BUDGET', severity: 'notice' as const, message: `₹${cart.total} is over the usual budget of ₹${user.budget}.` }] : []),
   ];
   return {
     restaurant: cart.restaurant && { id: cart.restaurant.id, name: cart.restaurant.name },

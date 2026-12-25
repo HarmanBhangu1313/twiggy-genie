@@ -117,10 +117,13 @@ describe('limits', () => {
   test('the model cannot raise a price limit, but the user can', async () => {
     const u = await user();
     await chat(u.token, { message: 'a dosa under 400' }, ...DOSA);
-    const two = await chat(u.token, { message: 'make it two' }, [['update_cart_item', { dish_id: 'D0001', quantity: 2, max_total: 5000 }], ['preview_order', { max_total: 5000 }]], 'That is ₹686, over your ₹400 limit. Go over it?');
+    const two = await chat(u.token, { message: 'make it two' }, [['update_cart_item', { dish_id: 'D0001', quantity: 2, max_total: 5000 }], ['preview_order', { max_total: 5000 }]]);
+    expect(two.text).toContain('₹686, over your limit of ₹400');
+    expect(two.prompts).toHaveLength(1);
     expect(two.preview).toBeUndefined();
     expect(two.cart!.limits.max_total).toBe(400);
-    const yes = await chat(u.token, { message: 'yes' }, [['preview_order', {}]]);
+    const yes = await chat(u.token, { message: 'yes' });
+    expect(yes.prompts).toHaveLength(0);
     expect(yes.preview?.total).toBe(686);
     expect(await orders(u.userId)).toBe(0);
   });

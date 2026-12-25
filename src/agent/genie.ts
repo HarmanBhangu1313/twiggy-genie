@@ -54,9 +54,9 @@ export async function runTurn(db: Db, userId: string, input: TurnInput, models: 
     const yes = isClearYes(text);
     if (input.confirm || (yes && state.fresh && state.confirmation_id)) await confirm(db, user, state, input.confirm, mcp, emit);
     else {
-      if (yes && state.over_limit_total) await setLimits(db, userId, { max_total: state.over_limit_total }, new Date());
-      else await setLimits(db, userId, extractLimits(text), new Date());
-      await think(db, user, text, models, mcp, emit, data, stats);
+      const goOver = yes && state.over_limit_total !== null;
+      await setLimits(db, userId, goOver ? { max_total: state.over_limit_total! } : extractLimits(text), new Date());
+      await think(db, user, text, goOver, models, mcp, emit, data, stats);
     }
   } finally {
     await mcp.close().catch((error) => console.error('Could not close the MCP client', error));
@@ -104,8 +104,7 @@ async function confirm(db: Db, user: User, state: State, key: string | undefined
 }
 
 /** The model works out what to put in the cart. It can prepare an order, never place one. */
-async function think(db: Db, user: User, text: string, models: GenieModel[], mcp: Mcp, emit: Emit, data: MessageData, stats: Stats) {
-  if (!models.length) throw new AppError('GENIE_OFF', 'Genie is not switched on yet. The rest of Twiggy still works.');
+async function think(db: Db, user: User, text: string, previewOnly: boolean, models: GenieModel[], mcp: Mcp, emit: Emit, data: MessageData, stats: Stats) {
   const now = new Date();
   let cart: Cart = await viewCart(db, user.id, now);
   const history = (await db.query<{ role: 'user' | 'assistant'; text: string; data: MessageData }>(
@@ -115,10 +114,10 @@ async function think(db: Db, user: User, text: string, models: GenieModel[], mcp
     'SELECT restaurant_name, items FROM orders WHERE user_id = $1 AND cancelled_at IS NULL ORDER BY placed_at DESC LIMIT 5', [user.id]);
   const usual = recent.map((o) => `${o.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id})`).join(', ')} from ${o.restaurant_name}`);
 
-  let previewed = false;
+  let asked = false; // once code has put a question to the user, the turn ends
   let ran = 0;
   const run = async (name: string, input: Record<string, unknown>) => {
-    if (previewed) return { ok: false, error: { code: 'WAITING_FOR_USER', message: 'The preview is shown. Wait for the user.' } };
+    if (asked) return { ok: false, error: { code: 'WAITING_FOR_USER', message: 'The user has been asked. Wait for their answer.' } };
     const { note, ...args } = input;
     // The model may tighten the user's price limit or repeat a number the user typed. It cannot raise the limit by itself.
     if (typeof args.max_total === 'number' && cart.limits.max_total !== null && args.max_total > cart.limits.max_total && !mentionsNumber(text, args.max_total)) delete args.max_total;
@@ -132,7 +131,12 @@ async function think(db: Db, user: User, text: string, models: GenieModel[], mcp
       const allergens: string[] = result.error.blocked_reasons.flatMap((r: { allergens?: string[] }) => r.allergens ?? []);
       emit({ type: 'alert', alert: { kind: 'allergen', allergens, message: `${result.error.message} It was not added.` } });
     }
-    if (!result.ok && result.error.code === 'LIMIT_EXCEEDED') await saveState(db, user.id, null, result.error.total);
+    if (!result.ok && result.error.code === 'LIMIT_EXCEEDED') {
+      asked = true;
+      await saveState(db, user.id, null, result.error.total);
+      emit({ type: 'text_reset' });
+      emit({ type: 'text', delta: `That comes to ₹${result.error.total}, over your limit of ₹${result.error.max_total}. Shall I go over it, or would you like to change something?` });
+    }
     if (name === 'search_restaurants' && result.ok) {
       for (const d of result.restaurants.flatMap((r: any) => r.dishes.slice(0, 3).map((d: any) => `${d.name} (${d.id}), ₹${d.price}, spice ${d.spice_level}/5, ${r.name}`)).slice(0, 12)) seen.set(d, d);
       data.seen = [...seen.values()].slice(-12);
@@ -143,7 +147,7 @@ async function think(db: Db, user: User, text: string, models: GenieModel[], mcp
     if (result.ok && Array.isArray(result.items) && result.limits) { cart = result; emit({ type: 'cart', cart }); }
     if (result.ok && (name === 'track_order' || name === 'cancel_order')) emit({ type: 'order', order: result });
     if (result.ok && name === 'preview_order') {
-      previewed = true;
+      asked = true;
       await saveState(db, user.id, result.confirmation_id);
       const preview = toPreview(result, false);
       emit({ type: 'text_reset' });
@@ -170,6 +174,8 @@ async function think(db: Db, user: User, text: string, models: GenieModel[], mcp
     return [t.name, tool({ description: t.description, inputSchema: jsonSchema<Record<string, unknown>>(schema), execute: (input) => inOrder(t.name, input) })];
   }));
 
+  if (previewOnly) return void (await run('preview_order', {}));
+  if (!models.length) throw new AppError('GENIE_OFF', 'Genie is not switched on yet. The rest of Twiggy still works.');
   const deadline = Date.now() + TURN_MS;
   for (const [index, { name, model }] of models.entries()) {
     stats.model = name;
@@ -179,24 +185,24 @@ async function think(db: Db, user: User, text: string, models: GenieModel[], mcp
         model, tools, instructions: instructions({ user, cart, usual, seen: [...seen.values()], now }),
         messages: history.map((m) => ({ role: m.role, content: m.text })),
         temperature: 0.2, maxOutputTokens: 1_000, maxRetries: 1, abortSignal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())),
-        stopWhen: ({ steps }) => previewed || steps.length >= MAX_STEPS,
+        stopWhen: ({ steps }) => asked || steps.length >= MAX_STEPS,
         onError: () => {}, // reported below, where the fallback is decided
       });
       for await (const part of result.stream) {
         if (part.type === 'error') throw part.error;
         if (part.type === 'abort') throw new Error('The model took too long');
-        if (previewed) continue;
+        if (asked) continue;
         if (part.type === 'text-delta' && part.text) { wrote = true; emit({ type: 'text', delta: part.text }); }
         if (part.type === 'tool-call' && wrote) { wrote = false; emit({ type: 'text_reset' }); }
       }
       const usage = await result.usage;
       stats.input_tokens += usage.inputTokens ?? 0;
       stats.output_tokens += usage.outputTokens ?? 0;
-      if (!wrote && !previewed) emit({ type: 'text', delta: 'I could not finish that. Could you say it another way?' });
+      if (!wrote && !asked) emit({ type: 'text', delta: 'I could not finish that. Could you say it another way?' });
       return;
     } catch (error) {
       console.error(`Model ${name} failed`, error instanceof Error ? error.message : error);
-      if (previewed) return;
+      if (asked) return;
       if (wrote) emit({ type: 'text_reset' });
       // Once a tool has run, the turn is not repeated: a second model could add the same dish twice.
       if (ran > 0 || index === models.length - 1) return emit({ type: 'text', delta: 'I lost my connection for a moment. Your cart is as you see it, and nothing was ordered. Please try again.' });

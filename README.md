@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Food ordering that AI agents can use safely. Twiggy is a commerce backend with a remote [MCP](https://modelcontextprotocol.io) server. Genie, its chat assistant, will use the same tools.
+Food ordering that AI agents can use safely. Twiggy is a commerce backend with a remote [MCP](https://modelcontextprotocol.io) server. Genie, its web chat assistant, uses the same tools.
 
 **The idea: the AI suggests, the code decides.** Allergies, diet, spending limits and order confirmation are checked on the server. A confused, or manipulated, AI cannot skip them.
 
@@ -19,8 +19,8 @@ It runs on Vercel with a Neon Postgres database, both in Singapore.
 | Commerce backend: search, menus, carts, orders | Working |
 | MCP server at `/mcp`, with a token for each user | Working |
 | Safety rules, enforced in code | Working |
-| Genie web chat, sign-up and profile | Not built yet |
-| Evals on 25+ sample requests | Not built yet |
+| Sign-up, profile and Genie web chat | Built and tested with a scripted model. Needs a model key to answer |
+| Evals: the 40 supplied requests plus 10 of our own | Script ready. No results yet |
 
 ## Run it
 
@@ -97,12 +97,19 @@ curl -s -X POST https://twiggy-genie-two-psi.vercel.app/mcp \
 
 Allergen checks use the dataset's listings. Fish and sesame are not listed there, so Twiggy warns about those allergies instead of claiming to check them.
 
+**In Genie**, code also decides what the model may do:
+
+- The model has no `place_order` tool. An order is placed by code, only after a clear yes to the preview in Genie's last message, or a press of that preview's Confirm button.
+- "No peanuts" and "under 300" are read from the user's message by code, so they hold even if the model forgets them. The model cannot raise a price limit.
+
+For other MCP clients, the server can prove that a preview happened, but not that a person said yes.
+
 ## How it works
 
 ```mermaid
 flowchart LR
   A[AI client] -->|bearer token| M["/mcp"]
-  G["Genie web chat (planned)"] --> M
+  G["Genie web chat"] --> M
   M --> S[Services: search, cart, orders]
   S --> R[Safety rules]
   S --> D[(Postgres)]
@@ -110,7 +117,9 @@ flowchart LR
 
 | Folder | Contents |
 |---|---|
-| `app/` | Next.js routes |
+| `app/` | Pages and routes |
+| `src/agent/` | Genie: the prompt, the model loop and the ordering gate |
+| `evals/` | Test conversations and scoring |
 | `src/mcp/` | MCP server, tool definitions and argument clean-up |
 | `src/services/` | Search, carts, orders and users |
 | `src/domain/` | The rules: allergens, diet, money and time |
@@ -138,6 +147,16 @@ To order through a running server from the outside, traps included:
 ```bash
 npm run smoke -- http://localhost:3000
 ```
+
+## Genie's model and evals
+
+Genie needs a model key in `.env.local`. See `.env.example` for the settings.
+
+```bash
+npm run eval -- http://localhost:3000 --rate 10
+```
+
+This runs 50 conversations and scores them against the raw dataset, not against the app's own rules. `--rate` limits messages per minute, for free model plans.
 
 ## Use your own Postgres
 

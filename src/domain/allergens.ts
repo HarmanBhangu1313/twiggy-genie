@@ -40,5 +40,5 @@ export const untrackedWarnings = (allergens: readonly string[]): Warning[] =>
   allergens.filter((a) => !isTracked(a)).map((a) => ({
     code: 'ALLERGEN_NOT_TRACKED',
     severity: 'danger',
-    message: `Allergy warning: restaurants do not tell us about ${label(a)}, so we cannot check any dish for it. The user must decide whether to continue.`,
+    message: `Allergy warning: restaurants do not tell us about ${label(a)}, so we cannot check any dish for it. Only the person ordering can decide whether to continue.`,
   }));

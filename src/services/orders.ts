@@ -19,7 +19,7 @@ function assertOrderable(cart: Cart) {
   if (cart.blocked.length)
     throw new AppError(cart.blocked[0]!.code, cart.blocked.map((b) => b.message).join(' '), 'Remove the blocked dish with update_cart_item (quantity 0), then preview again.', { blocked_reasons: cart.blocked });
   if (cart.max_total !== null && cart.total > cart.max_total)
-    throw new AppError('LIMIT_EXCEEDED', `The total is ₹${cart.total}, over the user's limit of ₹${cart.max_total}.`,
+    throw new AppError('LIMIT_EXCEEDED', `The total is ₹${cart.total}, over the limit of ₹${cart.max_total}.`,
       'Ask the user whether to go over. If they agree, call preview_order with the new max_total. Otherwise change the cart.', { total: cart.total, max_total: cart.max_total });
 }
 
@@ -111,7 +111,7 @@ async function findOrder(q: Queryable, userId: string, orderId?: string) {
   const [order] = id
     ? UUID.test(id) ? await q.query<OrderRow>('SELECT * FROM orders WHERE id = $1 AND user_id = $2', [id, userId]) : []
     : await q.query<OrderRow>('SELECT * FROM orders WHERE user_id = $1 ORDER BY placed_at DESC LIMIT 1', [userId]);
-  if (!order) throw new AppError('ORDER_NOT_FOUND', id ? 'This user has no order with that id.' : 'This user has not ordered anything yet.');
+  if (!order) throw new AppError('ORDER_NOT_FOUND', id ? 'There is no order with that id.' : 'There are no orders yet.');
   return order;
 }
 
