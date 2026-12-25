@@ -6,6 +6,7 @@ import { api, messageOf } from '../ui/client';
 
 export default function LogIn() {
   const [problem, setProblem] = useState('');
+  const [newHere, setNewHere] = useState(false);
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -14,7 +15,7 @@ export default function LogIn() {
     try {
       await api('login', 'POST', { email: data.get('email'), password: data.get('password') });
       window.location.href = '/chat';
-    } catch (error) { setProblem(messageOf(error)); setBusy(false); }
+    } catch (error) { setProblem(messageOf(error)); setNewHere((error as { code?: string }).code === 'WRONG_LOGIN'); setBusy(false); }
   }
   return (
     <main className="sheet">
@@ -23,7 +24,7 @@ export default function LogIn() {
       <form onSubmit={submit}>
         <div><label htmlFor="email">Email</label><input id="email" name="email" type="email" required autoComplete="email" /></div>
         <div><label htmlFor="password">Password</label><input id="password" name="password" type="password" required autoComplete="current-password" /></div>
-        {problem && <p className="problem" role="alert">{problem}</p>}
+        {problem && <p className="problem" role="alert">{problem}{newHere && <> New here? <Link href="/signup">Create an account</Link>.</>}</p>}
         <button disabled={busy}>{busy ? 'Logging in' : 'Log in'}</button>
       </form>
     </main>

@@ -8,7 +8,7 @@ export async function api<T>(path: string, method = 'GET', body?: object): Promi
   } catch { throw new Error('No connection. Check your internet and try again.'); }
   const data = await response.json().catch(() => null);
   if (response.status === 401 && !['login', 'signup'].includes(path)) { window.location.href = '/login'; return new Promise(() => {}); }
-  if (!response.ok) throw new Error(data?.error?.message ?? 'Something went wrong. Try again.');
+  if (!response.ok) throw Object.assign(new Error(data?.error?.message ?? 'Something went wrong. Try again.'), { code: data?.error?.code });
   return data as T;
 }
 export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
