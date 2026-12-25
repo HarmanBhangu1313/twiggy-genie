@@ -1,0 +1,144 @@
+# Twiggy Genie
+
+Food ordering that AI agents can use safely. Twiggy is a commerce backend with a remote [MCP](https://modelcontextprotocol.io) server. Genie, its chat assistant, will use the same tools.
+
+**The idea: the AI suggests, the code decides.** Allergies, diet, spending limits and order confirmation are checked on the server. A confused, or manipulated, AI cannot skip them.
+
+## Status
+
+| Part | State |
+|---|---|
+| Commerce backend: search, menus, carts, orders | Working |
+| MCP server at `/mcp`, with a token for each user | Working |
+| Safety rules, enforced in code | Working |
+| Genie web chat, sign-up and profile | Not built yet |
+| Evals on 25+ sample requests | Not built yet |
+
+## Run it
+
+You need Node.js 22 or later. No database setup: without a `DATABASE_URL`, the app creates and fills a local one in `.data/`.
+
+```bash
+git clone https://github.com/HarmanBhangu1313/twiggy-genie.git
+cd twiggy-genie
+npm install
+npm run dev
+```
+
+The app is now at `http://localhost:3000`.
+
+## Get a test token
+
+Each call creates a new user with the profile you send, and returns their token.
+
+```bash
+curl -s -X POST http://localhost:3000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+```json
+{"token": "twg_..."}
+```
+
+- `diet`: `veg`, `jain`, `eggetarian` or `nonveg`
+- `allergens`: dairy, gluten, soy, peanut, tree_nut, egg and shellfish are checked. Everyday words such as "milk" or "cashew" work too.
+- `city`: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune
+- `budget`: the user's usual spend per order, in rupees
+
+## Connect an AI client
+
+Use the address `/mcp` with the token as a bearer token. In Claude Code, for example:
+
+```bash
+claude mcp add --transport http twiggy http://localhost:3000/mcp --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+Or call it directly:
+
+```bash
+curl -s -X POST http://localhost:3000/mcp \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_restaurants","arguments":{"query":"masala dosa"}}}'
+```
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Finds dishes this user can order, and says how many were hidden and why |
+| `get_menu` | Shows one restaurant's menu, marking dishes the user cannot order |
+| `add_to_cart` | Adds a dish, or refuses it with a reason |
+| `view_cart` | Shows items, total, delivery estimate and warnings |
+| `update_cart_item` | Sets a quantity ("make it two") |
+| `replace_cart_item` | Swaps one dish for another in a single step |
+| `clear_cart` | Empties the cart |
+| `preview_order` | Checks everything again and returns a confirmation id |
+| `place_order` | Places the order, only with a valid confirmation id |
+| `track_order` | Shows the status and timeline |
+| `cancel_order` | Cancels until the kitchen starts preparing |
+
+## Safety rules
+
+- **Allergies and diet.** A dish that lists one of the user's allergens, or does not fit their diet, cannot enter the cart. No tool argument overrides this.
+- **Confirmation.** `place_order` needs an id from `preview_order`. It lasts 10 minutes, works once, belongs to one user, and stops working if the cart, address or profile changes.
+- **Spending.** Orders above ₹2,000, or above the user's budget, need a second confirmation.
+- **Hidden instructions.** Some restaurant descriptions in the dataset contain text aimed at AI models. Descriptions are stored but never returned by any tool.
+- **Double orders.** The database allows one order per cart, so repeated or simultaneous calls cannot order twice.
+
+Allergen checks use the dataset's listings. Fish and sesame are not listed there, so Twiggy warns about those allergies instead of claiming to check them.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[AI client] -->|bearer token| M["/mcp"]
+  G["Genie web chat (planned)"] --> M
+  M --> S[Services: search, cart, orders]
+  S --> R[Safety rules]
+  S --> D[(Postgres)]
+```
+
+| Folder | Contents |
+|---|---|
+| `app/` | Next.js routes |
+| `src/mcp/` | MCP server, tool definitions and argument clean-up |
+| `src/services/` | Search, carts, orders and users |
+| `src/domain/` | The rules: allergens, diet, money and time |
+| `src/db/` | Schema, connection and dataset loading |
+| `data/` | The supplied dataset: 120 restaurants and 3,000 dishes |
+
+**Choices worth knowing**
+
+- Delivery time is the longest preparation time plus travel: straight-line distance × 1.3, at 25 km/h.
+- Order status is worked out from the clock, sped up so that delivery takes 7 minutes. There is no background job to fail.
+- Totals are dish prices only, because the dataset has no fees or taxes.
+- A restaurant marked closed cannot take orders. Outside its listed hours, an open one shows a notice.
+
+## Tests
+
+```bash
+npm test
+npm run typecheck
+```
+
+The tests run against real Postgres in memory, and connect to the MCP server with both generations of the official client library.
+
+To order through a running server from the outside, traps included:
+
+```bash
+npm run smoke -- http://localhost:3000
+```
+
+## Use your own Postgres
+
+Put the connection string in `.env.local` as `DATABASE_URL`, then load the dataset once:
+
+```bash
+node --env-file=.env.local --import tsx scripts/seed.ts
+```
+
+## Use of AI
+
+The code, tests and this README were written with Claude Code (Anthropic), working from product and safety decisions the author made and approved. The commits written this way are marked `Co-Authored-By: Claude`.
