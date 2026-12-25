@@ -2,6 +2,7 @@ import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { GenieEvent } from '@/agent/types';
 import type { Db } from '@/db/client';
+import { viewCart } from '@/services/cart';
 import { createEvalUser, type EvalProfile } from '@/services/users';
 import { handleChat } from '@/web/chat';
 import { handleNewChat, handleState } from '@/web/api';
@@ -149,12 +150,19 @@ describe('when things go wrong', () => {
   test('the fallback model takes over', async () => {
     expect(await send((await user()).token, [failing(), scripted('Hello from the backup.').models[0]!])).toContain('Hello from the backup.');
   });
-  test('after a tool has run, the turn is not repeated', async () => {
+  test('the second model carries on mid-turn, and the dish is added once', async () => {
     const u = await user();
-    const backup = scripted([['add_to_cart', { dish_id: 'D0001' }]]);
-    const out = await send(u.token, [scripted([['add_to_cart', { dish_id: 'D0001' }]], new Error('503'), new Error('503')).models[0]!, backup.models[0]!]);
+    const backup = scripted([['preview_order', {}]]);
+    const out = await send(u.token, [scripted([['add_to_cart', { dish_id: 'D0001' }]], new Error('503')).models[0]!, backup.models[0]!]);
+    expect(out).toContain('Shall I place this order?');
+    expect(backup.prompts).toHaveLength(1);
+    expect((await viewCart(db, u.userId, new Date())).items).toMatchObject([{ dish_id: 'D0001', quantity: 1 }]);
+  });
+  test('when every model fails after a tool has run, the turn is not repeated', async () => {
+    const u = await user();
+    const out = await send(u.token, [scripted([['add_to_cart', { dish_id: 'D0001' }]], new Error('503'), new Error('503')).models[0]!, failing()]);
     expect(out).toContain('nothing was ordered');
-    expect(backup.prompts).toHaveLength(0);
+    expect((await viewCart(db, u.userId, new Date())).items).toMatchObject([{ dish_id: 'D0001', quantity: 1 }]);
   });
   test('without any model the user gets a plain message', async () => {
     expect(await send((await user()).token, [])).toContain('not switched on');

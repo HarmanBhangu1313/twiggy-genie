@@ -6,7 +6,7 @@ import { setLimits, viewCart } from '@/services/cart';
 import { getUser, hashSecret, type User } from '@/services/users';
 import { describeStep, WORKING } from './labels';
 import { connectMcp, type Mcp } from './mcp';
-import type { GenieModel } from './model';
+import { chain, type GenieModel } from './model';
 import { instructions } from './prompt';
 import { extractLimits, isClearYes, mentionsNumber } from './text';
 import type { Alert, Cart, GenieEvent, MessageData, Preview, Stats } from './types';
@@ -177,12 +177,12 @@ async function think(db: Db, user: User, text: string, previewOnly: boolean, mod
   if (previewOnly) return void (await run('preview_order', {}));
   if (!models.length) throw new AppError('GENIE_OFF', 'Genie is not switched on yet. The rest of Twiggy still works.');
   const deadline = Date.now() + TURN_MS;
-  for (const [index, { name, model }] of models.entries()) {
+  for (const [index, { name }] of models.entries()) {
     stats.model = name;
     let wrote = false;
     try {
       const result = streamText({
-        model, tools, instructions: instructions({ user, cart, usual, seen: [...seen.values()], now }),
+        model: chain(models.slice(index), (used) => { stats.model = used; }), tools, instructions: instructions({ user, cart, usual, seen: [...seen.values()], now }),
         messages: history.map((m) => ({ role: m.role, content: m.text })),
         temperature: 0.2, maxOutputTokens: 1_000, maxRetries: 1, abortSignal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())),
         stopWhen: ({ steps }) => asked || steps.length >= MAX_STEPS,
