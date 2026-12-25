@@ -67,3 +67,18 @@ test('fish allergy: the user is warned that it cannot be checked', async () => {
   const r = await search({ allergens: ['fish'] }, { query: 'fish fry' });
   expect(r.warnings[0]).toMatchObject({ code: 'ALLERGEN_NOT_TRACKED', severity: 'danger' });
 });
+
+test('a dish does not match just because of its restaurant\'s name', async () => {
+  // Bengaluru has no biryani, but it has a dessert shop called Biryani Express 31.
+  const egg = await search({}, { query: 'egg biryani' });
+  expect(egg.exact_match).toBe(false);
+  expect(dishes(egg).length).toBeGreaterThan(0);
+  for (const d of dishes(egg)) expect(d.name).toContain('Egg');
+  expect((await search({}, { query: 'biryani' })).exact_match).toBe(false);
+});
+
+test('a restaurant can still be found by its full name', async () => {
+  const r = await search({}, { query: 'Biryani Express' });
+  expect(r.exact_match).toBe(true);
+  for (const x of r.restaurants) expect(x.name).toMatch(/^Biryani Express/);
+});

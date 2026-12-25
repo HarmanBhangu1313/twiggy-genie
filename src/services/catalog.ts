@@ -1,7 +1,7 @@
 import type { Queryable } from '@/db/client';
 import { label, normaliseAllergens, untrackedWarnings } from '@/domain/allergens';
 import { AppError } from '@/domain/errors';
-import { blockReasons, type BlockReason, type Dish, type Restaurant } from '@/domain/rules';
+import { blockReasons, dietAllows, type BlockReason, type Diet, type Dish, type Restaurant } from '@/domain/rules';
 import { etaMinutes, hoursNotice } from '@/domain/time';
 import type { User } from './users';
 
@@ -10,7 +10,7 @@ export const RESTAURANT_COLUMNS = 'id, name, city, cuisine, lat, lng, rating, op
 export const DISH_COLUMNS = 'id, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens, price, prep_minutes, rating';
 
 export interface SearchFilters {
-  query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number; max_eta_minutes?: number;
+  query?: string; cuisine?: string; diet?: Diet; veg_only?: boolean; max_price?: number; min_rating?: number; max_eta_minutes?: number;
   min_spice?: number; max_spice?: number; exclude_allergens?: string[]; limit?: number;
 }
 
@@ -48,13 +48,17 @@ export async function searchRestaurants(db: Queryable, user: User, filters: Sear
   const cuisine = filters.cuisine ? toCuisine(filters.cuisine) ?? filters.cuisine : queryCuisine;
   const terms = queryCuisine ? [] : wantedWords;
   const score = (d: Dish, r: Restaurant) => {
-    const text = words(`${d.name} ${r.name} ${r.cuisine}`);
+    // A restaurant's name counts only when the user typed all of it: "Biryani Express" also sells desserts.
+    const name = words(r.name).filter((w) => !/^\d+$/.test(w));
+    const named = name.length > 0 && name.every((w) => terms.includes(w));
+    const text = words(`${d.name} ${r.cuisine} ${named ? r.name : ''}`);
     return terms.filter((t) => text.some((w) => w.startsWith(t))).length;
   };
 
   const passes = (d: Dish, r: Restaurant) =>
     (!cuisine || r.cuisine.toLowerCase() === cuisine.toLowerCase())
     && (!filters.veg_only || d.veg_type === 'veg')
+    && (!filters.diet || dietAllows(filters.diet, d))
     && (filters.max_price === undefined || d.price <= filters.max_price)
     && (filters.min_rating === undefined || r.rating >= filters.min_rating)
     && (filters.min_spice === undefined || d.spice_level >= filters.min_spice)
