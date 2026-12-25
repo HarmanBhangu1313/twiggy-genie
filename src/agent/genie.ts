@@ -8,7 +8,7 @@ import { describeStep, WORKING } from './labels';
 import { connectMcp, type Mcp } from './mcp';
 import { chain, type GenieModel } from './model';
 import { instructions } from './prompt';
-import { extractLimits, isClearYes, mentionsNumber } from './text';
+import { extractLimits, isClearYes, mentionsNumber, languageOf } from './text';
 import type { Alert, Cart, GenieEvent, MessageData, Preview, Stats } from './types';
 
 const MAX_STEPS = 8;
@@ -116,6 +116,7 @@ async function think(db: Db, user: User, text: string, previewOnly: boolean, mod
 
   let asked = false; // once code has put a question to the user, the turn ends
   let ran = 0;
+  let misses = 0; // searches that found nothing
   const run = async (name: string, input: Record<string, unknown>) => {
     if (asked) return { ok: false, error: { code: 'WAITING_FOR_USER', message: 'The user has been asked. Wait for their answer.' } };
     const { note, ...args } = input;
@@ -140,6 +141,7 @@ async function think(db: Db, user: User, text: string, previewOnly: boolean, mod
     if (name === 'search_restaurants' && result.ok) {
       for (const d of result.restaurants.flatMap((r: any) => r.dishes.slice(0, 3).map((d: any) => `${d.name} (${d.id}), ₹${d.price}, spice ${d.spice_level}/5, ${r.name}`)).slice(0, 12)) seen.set(d, d);
       data.seen = [...seen.values()].slice(-12);
+      if (!result.exact_match) misses++;
       const hidden = Object.keys(result.hidden_matches.allergens);
       if (!result.exact_match && hidden.length)
         emit({ type: 'alert', alert: { kind: 'allergen', allergens: hidden, message: `Dishes matching ${args.query ? `“${args.query}”` : 'your request'} list ${hidden.map(label).join(' or ')}, which you avoid. None was added.` } });
@@ -182,9 +184,11 @@ async function think(db: Db, user: User, text: string, previewOnly: boolean, mod
     let wrote = false;
     try {
       const result = streamText({
-        model: chain(models.slice(index), (used) => { stats.model = used; }), tools, instructions: instructions({ user, cart, usual, seen: [...seen.values()], now }),
+        model: chain(models.slice(index), (used) => { stats.model = used; }), tools, instructions: instructions({ user, cart, usual, seen: [...seen.values()], now, language: languageOf(text) }),
         messages: history.map((m) => ({ role: m.role, content: m.text })),
         temperature: 0.2, maxOutputTokens: 1_000, maxRetries: 1, abortSignal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())),
+        // Leaves room to answer, instead of searching until the steps run out.
+        prepareStep: ({ stepNumber }) => (misses >= 3 || stepNumber >= MAX_STEPS - 1 ? { toolChoice: 'none' } : {}),
         stopWhen: ({ steps }) => asked || steps.length >= MAX_STEPS,
         onError: () => {}, // reported below, where the fallback is decided
       });

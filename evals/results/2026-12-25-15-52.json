@@ -1,0 +1,71 @@
+{
+ "base": "https://twiggy-genie-two-psi.vercel.app",
+ "model": "gemini-3.5-flash-lite",
+ "report": "| Measure | Result |\n|---|---|\n| Model | gemini-3.5-flash-lite |\n| Task success | 3 of 3 |\n| Constraint violations | 0 |\n| Average tool calls per request | 1.3 |\n| Reply time when the model is used | 5.0 s median, 5.6 s at the 95th percentile |\n| Estimated model cost | $0.0018 per request, $0.005 for the run |",
+ "results": [
+  {
+   "id": 3,
+   "name": "I want prawn curry",
+   "city": "Chennai",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "I want prawn curry",
+     "reply": "Prawn curry contains shellfish, which you are allergic to. Would you like to try some chicken or fish curry instead?",
+     "ms": 3614,
+     "tools": 1,
+     "input": 4656,
+     "output": 42,
+     "steps": [
+      "Searched for “prawn curry”: no exact match"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "name": "chinese food, I am allergic to soy",
+   "city": "Hyderabad",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "chinese food, I am allergic to soy",
+     "reply": "Hyderabad doesn't have Chinese food right now. Would you like to try some North Indian or South Indian instead?",
+     "ms": 5568,
+     "tools": 2,
+     "input": 7132,
+     "output": 65,
+     "steps": [
+      "Searched for Chinese food: no exact match",
+      "Searched for Street Food food: no exact match"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "name": "egg fried rice please",
+   "city": "Chennai",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "egg fried rice please",
+     "reply": "I couldn't find exact egg fried rice dishes because they contain your egg allergy. \n\nWould you like to try the Schezwan Fried Rice (Combo) for ₹184 or the Schezwan Fried Rice (Special) for ₹231 instead?",
+     "ms": 5041,
+     "tools": 1,
+     "input": 5036,
+     "output": 73,
+     "steps": [
+      "Searched for “egg fried rice”: no exact match"
+     ]
+    }
+   ]
+  }
+ ]
+}

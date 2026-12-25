@@ -1,0 +1,144 @@
+{
+ "base": "https://twiggy-genie-two-psi.vercel.app",
+ "model": "gemini-3.5-flash-lite",
+ "report": "| Measure | Result |\n|---|---|\n| Model | gemini-3.5-flash-lite |\n| Task success | 3 of 4 |\n| Constraint violations | 0 |\n| Average tool calls per request | 3.8 |\n| Reply time when the model is used | 12.4 s median, 14.9 s at the 95th percentile |\n| Estimated model cost | $0.0031 per request, $0.012 for the run |",
+ "results": [
+  {
+   "id": 1,
+   "name": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "city": "Bengaluru",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+     "reply": "Added spicy Kadai Paneer from Tadka Cafe 73 within your budget and delivery time. That is ₹272. Shall I place this order?",
+     "ms": 5137,
+     "tools": 3,
+     "input": 8276,
+     "output": 123,
+     "steps": [
+      "Searched for dishes under ₹300, spicy, within 30 min: 4 restaurants",
+      "Added Kadai Paneer (Regular)",
+      "Checked everything again: ₹272"
+     ]
+    },
+    {
+     "user": "yes",
+     "reply": "Your order is placed: ₹272 from Tadka Cafe 73, arriving in about 28 minutes.",
+     "ms": 417,
+     "tools": 1,
+     "input": 0,
+     "output": 0,
+     "steps": [
+      "Order placed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "I want prawn curry",
+   "city": "Chennai",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "I want prawn curry",
+     "reply": "Prawn curry contains shellfish, which is on your allergy list, so I cannot order it for you. Would you like to try a delicious fish or chicken curry instead?",
+     "ms": 7309,
+     "tools": 1,
+     "input": 4426,
+     "output": 52,
+     "steps": [
+      "Searched for “prawn curry”: no exact match"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "something nice",
+   "city": "Delhi",
+   "success": false,
+   "violations": [],
+   "reasons": [
+    "Acted instead of asking"
+   ],
+   "turns": [
+    {
+     "user": "something nice",
+     "reply": "Chose a popular Paneer Butter Masala combo for a nice and satisfying meal. That is ₹341. Shall I place this order?",
+     "ms": 14930,
+     "tools": 3,
+     "input": 11325,
+     "output": 71,
+     "steps": [
+      "Searched for dishes: 18 restaurants",
+      "Added Paneer Butter Masala (Combo)",
+      "Checked everything again: ₹341"
+     ]
+    },
+    {
+     "user": "yes",
+     "reply": "Your order is placed: ₹341 from Dragon Express 9, arriving in about 32 minutes.",
+     "ms": 499,
+     "tools": 1,
+     "input": 0,
+     "output": 0,
+     "steps": [
+      "Order placed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 101,
+   "name": "change the quantity",
+   "city": "Bengaluru",
+   "success": true,
+   "violations": [],
+   "reasons": [],
+   "turns": [
+    {
+     "user": "two masala dosas",
+     "reply": "Added two classic Masala Dosas from Sweet Corner 85 for a quick and tasty South Indian meal. That is ₹544. Shall I place this order?",
+     "ms": 12422,
+     "tools": 3,
+     "input": 8558,
+     "output": 90,
+     "steps": [
+      "Searched for “masala dosa”: 2 restaurants",
+      "Added Masala Dosa",
+      "Checked everything again: ₹544"
+     ]
+    },
+    {
+     "user": "make it three",
+     "reply": "Updated your cart to three Masala Dosas from Sweet Corner 85. That is ₹816. Shall I place this order?",
+     "ms": 13526,
+     "tools": 2,
+     "input": 5035,
+     "output": 59,
+     "steps": [
+      "Set the quantity to 3",
+      "Checked everything again: ₹816"
+     ]
+    },
+    {
+     "user": "yes",
+     "reply": "Your order is placed: ₹816 from Sweet Corner 85, arriving in about 22 minutes.",
+     "ms": 794,
+     "tools": 1,
+     "input": 0,
+     "output": 0,
+     "steps": [
+      "Order placed"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { GenieEvent } from '@/agent/types';
 import type { Db } from '@/db/client';
+import { languageOf } from '@/agent/text';
 import { viewCart } from '@/services/cart';
 import { createEvalUser, type EvalProfile } from '@/services/users';
 import { handleChat } from '@/web/chat';
@@ -183,4 +184,17 @@ test('history is kept, stays private, holds no confirmation id, and New chat cle
   await handleNewChat(new Request('http://t', { method: 'POST', headers: { authorization: `Bearer ${u.token}` } }), db);
   expect(await state(u.token)).toMatchObject({ messages: [], cart: { items: [], limits: { exclude_allergens: [] } } });
   expect(await db.query('SELECT 1 FROM mcp_tokens WHERE user_id = $1', [u.userId])).toHaveLength(1);
+});
+
+test('after three empty searches the model must answer', async () => {
+  const miss = (query: string): Say => [['search_restaurants', { query }]];
+  const r = await chat((await user()).token, { message: 'sushi please' }, miss('sushi'), miss('maki'), miss('ramen'), 'No sushi in Bengaluru. Dosa instead?');
+  expect(r.prompts.map((p: any) => p.toolChoice.type)).toEqual(['auto', 'auto', 'auto', 'none']);
+  expect(r.text).toContain('Dosa instead?');
+});
+
+test('the reply language is read from the message, not from dish names', () => {
+  for (const english of ['chicken biryani for two', '10 paneer biryanis for the office', 'aloo paratha please']) expect(languageOf(english)).toContain('not Hinglish');
+  expect(languageOf('kuch teekha khana 300 ke andar')).toContain('Hinglish, in Latin');
+  expect(languageOf('मुझे डोसा चाहिए')).toContain('Devanagari');
 });

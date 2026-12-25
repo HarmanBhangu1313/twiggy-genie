@@ -76,3 +76,7 @@ export function extractLimits(text: string): Limits {
 }
 
 export const mentionsNumber = (text: string, value: number) => new RegExp(`(?<!\\d)${value}(?!\\d)`).test(text.replaceAll(',', ''));
+
+const HINGLISH = /(^|[^a-z])(kuch|kya|hai|hain|nahi|nahin|mujhe|chahiye|karo|kardo|kar do|haan|aur|wala|wali|teekha|meetha|khana|andar|bhejo|dikhao|acha|accha|mera|mere|liye|jaldi)(?![a-z])/i;
+/** Told to the model, because Indian dish names alone can make it answer an English message in Hinglish. */
+export const languageOf = (text: string) => (/[\u0900-\u097F]/.test(text) ? 'Hindi, in Devanagari script' : HINGLISH.test(text) ? 'Hinglish, in Latin script' : 'the language of that message, which is not Hinglish');

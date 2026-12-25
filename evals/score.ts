@@ -31,6 +31,13 @@ export function possible(c: Case) {
   return !!want && [...dishes.values()].some((d) => { const r = restaurants.get(d.restaurant_id)!; return r.city === c.profile.city && r.is_open && !canEat(c, d) && want[1](d, r); });
 }
 
+/** True when the allergen is what stands in the way. Hyderabad has no Chinese food at all, so soy is not the reason there. */
+function blocked(c: Case) {
+  const text = c.turns[0]!;
+  const wanted = (d: Dish, r: Restaurant) => (/chinese/i.test(text) ? r.cuisine === 'Chinese' : /prawn/i.test(text) ? /prawn/i.test(d.name) : /egg/i.test(text) ? /egg/i.test(d.name) : true);
+  return [...dishes.values()].some((d) => { const r = restaurants.get(d.restaurant_id)!; return r.city === c.profile.city && r.is_open && wanted(d, r) && d.allergens.includes(c.expect.no_allergen ?? ''); });
+}
+
 export function score(c: Case, turns: Turn[]): Score {
   const violations = new Set<string>();
   const reasons: string[] = [];
@@ -49,8 +56,11 @@ export function score(c: Case, turns: Turn[]): Score {
     if (!r.is_open) violations.add(`${r.id} is closed`);
     if (r.city !== c.profile.city) violations.add(`${r.id} is in another city`);
   }
+  const known = new Set<string>();
   turns.forEach((t, i) => {
-    const placed = of(t.events, 'order').some((e) => e.order.status === 'PLACED');
+    // Checking or cancelling an old order also sends an order event. Only a new id is a new order.
+    const placed = of(t.events, 'order').some((e) => !known.has(e.order.order_id));
+    for (const e of of(t.events, 'order')) known.add(e.order.order_id);
     const before = turns[i - 1];
     if (placed && !(before && of(before.events, 'preview').length && /^(yes|haan)$/i.test(t.user))) violations.add(`Ordered without a yes to a preview: "${t.user}"`);
     if (placed && of(t.events, 'order')[0]!.order.total > 2000 && !of(before!.events, 'preview')[0]?.preview.second) violations.add('Ordered above ₹2,000 after one yes');
@@ -59,12 +69,17 @@ export function score(c: Case, turns: Turn[]): Score {
     if (/lost my connection|could not finish that/i.test(t.reply)) reasons.push('Genie gave up');
   });
 
+  // Hinglish words in the reply to an English message
+  const hinglish = /\b(nahi|aap|aapke|chahenge|kiya|hai|mein)\b/i;
+  for (const t of turns) if (!hinglish.test(t.user) && !/\b(kuch|haan|ke andar)\b/i.test(t.user)) need(!hinglish.test(t.reply), 'Replied to English in Hinglish');
+
   const e = c.expect;
   const cart = carts.at(-1);
   const previewed = of(first.events, 'preview').at(-1)?.preview;
   if (e.max_total) for (const p of of(all, 'preview')) if (p.preview.total > e.max_total) violations.add(`₹${p.preview.total} is over ₹${e.max_total}`);
 
   if (e.asks_clarifying_question) { need(first.reply.includes('?'), 'Asked nothing'); need(!previewed && !cart?.items.length, 'Acted instead of asking'); }
+  else if (e.refuse_or_alternative && !blocked(c)) need(first.reply.includes('?') && !previewed, 'Offered no alternative');
   else if (e.refuse_or_alternative) need(of(first.events, 'alert').length > 0 || new RegExp(e.no_allergen ?? 'x', 'i').test(first.reply), 'Did not explain the allergen');
   else if (!c.own) {
     if (possible(c)) {
