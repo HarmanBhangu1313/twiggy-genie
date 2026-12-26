@@ -188,7 +188,11 @@ The run used free Gemini keys, and waiting for their rate limits is included in 
 | "a dessert under 150", Hyderabad | The city has no desserts. Genie searched 8 times and gave up | After three empty searches, code makes the model answer |
 | "chinese food, I am allergic to soy", Hyderabad | Genie did not mention soy | The test was wrong: the city has no Chinese food at all. The scoring was corrected |
 
-After the changes, these three and six similar conversations were run again, and all of them behaved correctly. One more case, "a light lunch", was added after a manual check found that Genie gave up on it. The full set has not been run again since. The run is saved in [`evals/results`](evals/results).
+After the changes, these three and six similar conversations were run again, and all of them behaved correctly. One more case, "a light lunch", was added after a manual check found that Genie gave up on it. The full set has not been run again since.
+
+On 26 December, hand testing led to small changes in wording: replying in English after a Hinglish message, naming restaurants when offering choices, and not blaming an allergy when a city simply lacks a dish. Fourteen conversations from the set were then run on the live app, and all passed with no constraint violations. After the last change, five of them were run again and passed, with a median reply time of 3.4 s.
+
+The runs are saved in [`evals/results`](evals/results).
 
 ## Use your own Postgres
 

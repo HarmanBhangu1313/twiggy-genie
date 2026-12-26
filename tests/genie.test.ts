@@ -1,5 +1,5 @@
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { GenieEvent } from '@/agent/types';
 import type { Db } from '@/db/client';
 import { languageOf } from '@/agent/text';
@@ -10,7 +10,9 @@ import { handleNewChat, handleState } from '@/web/api';
 import { seededDb } from './helpers';
 
 let db: Db;
-beforeAll(async () => { db = await seededDb(); });
+// 1 PM in India: early in the morning, restaurants add an opening-hours notice to the replies.
+beforeAll(async () => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T13:00:00+05:30') }); db = await seededDb(); });
+afterAll(() => { vi.useRealTimers(); });
 
 type Call = [tool: string, args: object];
 type Say = string | Call[] | Error;
@@ -194,7 +196,7 @@ test('after three empty searches the model must answer', async () => {
 });
 
 test('the reply language is read from the message, not from dish names', () => {
-  for (const english of ['chicken biryani for two', '10 paneer biryanis for the office', 'aloo paratha please']) expect(languageOf(english)).toContain('not Hinglish');
-  expect(languageOf('kuch teekha khana 300 ke andar')).toContain('Hinglish, in Latin');
+  for (const english of ['chicken biryani for two', '10 paneer biryanis for the office', 'aloo paratha please', 'Biryani under ₹300', 'make it two', 'order the first one']) expect(languageOf(english)).toContain('English, not Hinglish');
+  for (const hinglish of ['kuch teekha khana 300 ke andar', 'bhel puri add kar dena', 'doosra theek rahega']) expect(languageOf(hinglish)).toContain('Hinglish, in Latin');
   expect(languageOf('मुझे डोसा चाहिए')).toContain('Devanagari');
 });

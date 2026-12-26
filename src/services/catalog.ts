@@ -111,7 +111,7 @@ function summarise(exact: number, shown: number, hidden: { allergens: Record<str
     hidden.diet ? `${hidden.diet} do not fit the user's diet` : '',
     hidden.closed_restaurant ? `${hidden.closed_restaurant} are at closed restaurants` : '',
   ].filter(Boolean).join(', ');
-  const hid = why ? ` Matching dishes hidden: ${why}.` : '';
+  const hid = why ? ` Matching dishes hidden: ${why}.` : exact ? '' : " None were hidden, so the user's allergies and diet are not the reason.";
   if (exact) return `Found ${exact} matching dishes.${hid}`;
   if (shown) return `No exact match. Showing ${shown} related dishes instead: tell the user this is not what they asked for.${hid}`;
   return `Nothing matches.${hid} Tell the user, and suggest changing one of the filters.`;

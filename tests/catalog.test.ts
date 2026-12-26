@@ -82,3 +82,11 @@ test('a restaurant can still be found by its full name', async () => {
   expect(r.exact_match).toBe(true);
   for (const x of r.restaurants) expect(x.name).toMatch(/^Biryani Express/);
 });
+
+test('a dish the city does not have is not blamed on the allergy', async () => {
+  const missing = await search({ diet: 'veg', allergens: ['gluten'] }, { query: 'biryani' });
+  expect(missing.message).toContain('allergies and diet are not the reason');
+  const blocked = await search({ diet: 'veg', allergens: ['gluten'] }, { query: 'pani puri' });
+  expect(blocked.message).toMatch(/hidden: \d+ contain gluten/);
+  expect(blocked.message).not.toContain('not the reason');
+});
