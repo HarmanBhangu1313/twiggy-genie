@@ -204,4 +204,4 @@ node --env-file=.env.local --import tsx scripts/seed.ts
 
 ## Use of AI
 
-The code, tests and this README were written with Claude Code (Anthropic), working from product and safety decisions the author made and approved. The commits written this way are marked `Co-Authored-By: Claude`.
+The code, tests and this README were written with Claude Code (Anthropic), working from product and safety decisions the author made and approved.
